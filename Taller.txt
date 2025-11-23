@@ -1,0 +1,157 @@
+import java.util.*;
+
+public class BSTDemo {
+    // Nodo genérico
+    static class Node<T extends Comparable<T>> {
+        T key;
+        Node<T> left, right;
+        Node(T k) { key = k; left = right = null; }
+    }
+
+    // Árbol binario de búsqueda genérico
+    static class BST<T extends Comparable<T>> {
+        Node<T> root;
+
+        public void insert(T key) { root = insertRec(root, key); }
+        private Node<T> insertRec(Node<T> node, T key) {
+            if (node == null) return new Node<>(key);
+            // duplicados -> ir a la derecha (policy)
+            if (key.compareTo(node.key) < 0) node.left = insertRec(node.left, key);
+            else node.right = insertRec(node.right, key);
+            return node;
+        }
+
+        // Búsqueda con recorrido (ruta de nodos visitados)
+        public SearchResult<T> searchWithPath(T key) {
+            List<T> path = new ArrayList<>();
+            Node<T> cur = root;
+            while (cur != null) {
+                path.add(cur.key);
+                int cmp = key.compareTo(cur.key);
+                if (cmp == 0) return new SearchResult<>(true, path);
+                else if (cmp < 0) cur = cur.left;
+                else cur = cur.right;
+            }
+            return new SearchResult<>(false, path);
+        }
+
+        // Eliminar
+        public void delete(T key) { root = deleteRec(root, key); }
+        private Node<T> deleteRec(Node<T> node, T key) {
+            if (node == null) return null;
+            int cmp = key.compareTo(node.key);
+            if (cmp < 0) node.left = deleteRec(node.left, key);
+            else if (cmp > 0) node.right = deleteRec(node.right, key);
+            else {
+                // encontrado
+                if (node.left == null) return node.right;
+                if (node.right == null) return node.left;
+                // dos hijos: reemplazar con sucesor (mínimo del derecho)
+                Node<T> succParent = null;
+                Node<T> succ = node.right;
+                while (succ.left != null) { succParent = succ; succ = succ.left; }
+                node.key = succ.key;
+                if (succParent != null) succParent.left = deleteRec(succParent.left, succ.key);
+                else node.right = deleteRec(node.right, succ.key);
+            }
+            return node;
+        }
+
+        // Recorridos para ver estado del árbol
+        public List<T> inorder() {
+            List<T> list = new ArrayList<>();
+            inorderRec(root, list);
+            return list;
+        }
+        private void inorderRec(Node<T> node, List<T> list) {
+            if (node == null) return;
+            inorderRec(node.left, list);
+            list.add(node.key);
+            inorderRec(node.right, list);
+        }
+
+        // imprimir preorden con sangría (opcional, para visualizar)
+        public void printTree() { printRec(root, 0); }
+        private void printRec(Node<T> node, int depth) {
+            if (node == null) return;
+            for (int i=0;i<depth;i++) System.out.print("  ");
+            System.out.println(node.key);
+            printRec(node.left, depth+1);
+            printRec(node.right, depth+1);
+        }
+    }
+
+    // Resultado de búsqueda (encontrado + path)
+    static class SearchResult<T> {
+        boolean found;
+        List<T> path;
+        SearchResult(boolean f, List<T> p) { found = f; path = p; }
+    }
+
+    // Imprime la ruta en formato legible
+    static <T> void printSearchResult(T key, SearchResult<T> res) {
+        System.out.print("Buscar " + key + " -> Ruta: ");
+        if (res.path.isEmpty()) System.out.print("(árbol vacío) ");
+        for (int i=0;i<res.path.size();i++) {
+            System.out.print(res.path.get(i));
+            if (i < res.path.size()-1) System.out.print(" -> ");
+        }
+        if (res.found) System.out.println("  => Encontrado.");
+        else System.out.println("  => No encontrado.");
+    }
+
+    public static void main(String[] args) {
+        // Árbol A (Integer)
+        Integer[] Akeys = {10,43,24,-10,54,0,23,82,43};
+        BST<Integer> A = new BST<>();
+        for (Integer k : Akeys) A.insert(k);
+        System.out.println("=== Árbol A creado con A={10,43,24,-10,54,0,23,82,43} ===");
+        // búsquedas en A: 22,0,24,23
+        printSearchResult(22, A.searchWithPath(22));
+        printSearchResult(0,  A.searchWithPath(0));
+        printSearchResult(24, A.searchWithPath(24));
+        printSearchResult(23, A.searchWithPath(23));
+
+        // Adiciones a A: {-5,-3,22,44}
+        Integer[] Aadds = {-5,-3,22,44};
+        for (Integer k : Aadds) A.insert(k);
+        System.out.println("Inorder de A tras añadir {-5,-3,22,44}: " + A.inorder());
+
+        // Eliminaciones de A: {10,54,82}
+        Integer[] Adeletes = {10,54,82};
+        for (Integer k : Adeletes) A.delete(k);
+        System.out.println("Inorder de A tras eliminar {10,54,82}: " + A.inorder());
+        System.out.println();
+
+        // Árbol B (Integer)
+        Integer[] Bkeys = {32,67,43,25,52,56,78,64,23,67};
+        BST<Integer> B = new BST<>();
+        for (Integer k : Bkeys) B.insert(k);
+        System.out.println("= Árbol B creado con B={32,67,43,25,52,56,78,64,23,67} =");
+        // búsquedas en B: 23,24,25
+        printSearchResult(23, B.searchWithPath(23));
+        printSearchResult(24, B.searchWithPath(24));
+        printSearchResult(25, B.searchWithPath(25));
+
+        // Adiciones a B: {24,26,27}
+        Integer[] Badds = {24,26,27};
+        for (Integer k : Badds) B.insert(k);
+        System.out.println("Inorder de B tras añadir {24,26,27}: " + B.inorder());
+        System.out.println();
+
+        // Árbol C (Character)
+        Character[] Ckeys = {'A','Y','E','F','G','X','W','U','Z','R','B'};
+        BST<Character> C = new BST<>();
+        for (Character k : Ckeys) C.insert(k);
+        System.out.println("= Árbol C creado con C={A,Y,E,F,G,X,W,U,Z,R,B} =");
+        // búsquedas en C: U,V,W
+        printSearchResult('U', C.searchWithPath('U'));
+        printSearchResult('V', C.searchWithPath('V'));
+        printSearchResult('W', C.searchWithPath('W'));
+
+        // Adiciones a C: {L,M,N,O}
+        Character[] Cadds = {'L','M','N','O'};
+        for (Character k : Cadds) C.insert(k);
+        System.out.println("Inorder de C tras añadir {L,M,N,O}: " + C.inorder());
+    }
+}
